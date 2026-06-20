@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI,HTTPException,Request
-from typing import Annotated, Any, Generic, TypeVar
+from fastapi import Depends, FastAPI,HTTPException
+from typing import Annotated, Generic, TypeVar
 from datetime import datetime, timezone
 from pydantic import BaseModel
 from sqlmodel import Field, SQLModel, Session, create_engine, select
@@ -9,7 +9,7 @@ class Campaign(SQLModel, table=True):
     campaign_id: int | None = Field(default=None,primary_key=True)
     name: str = Field(index=True)
     due_date: datetime | None = Field(default=None,index=True)
-    created_at: datetime = Field(default_factory=lambda:datetime.now(timezone.utc), nullable=True, index=True)
+    created_at: datetime = Field(default_factory=lambda:datetime.now(timezone.utc), index=True)
 
 class CampaignCreate(SQLModel):
     name: str
@@ -38,8 +38,8 @@ async def lifespan(app: FastAPI):
     with Session(engine) as session:
         if not session.exec(select(Campaign)).first():
             session.add_all([
-                Campaign(name="Maple syrup",due_date=datetime.now()),
-                Campaign(name="summer launch",due_date=datetime.now())
+                Campaign(name="Maple syrup",due_date=datetime.now(timezone.utc)),
+                Campaign(name="summer launch",due_date=datetime.now(timezone.utc))
 
             ])
             session.commit()    
@@ -96,10 +96,3 @@ async def delete_Campaign(id:int, session:SessionDep):
         raise HTTPException(status_code=404)
     session.delete(data)
     session.commit()
-# @app.delete("/campaigns/{id}")
-# async def delete_campaign(id: int):
-#     for index, campaign in enumerate(data):
-#         if campaign.get("campaign_id") == id:
-#             data.pop(index)
-#             return Response(status_code=204)
-#     raise HTTPException(status_code=404)
